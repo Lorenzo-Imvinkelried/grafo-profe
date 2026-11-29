@@ -111,11 +111,16 @@ function renderPipeline(slot, store, state) {
     ]),
   ]);
 
+  const stations = MAIN_STATIONS.map((st) =>
+    st.id === 'client' && currentEp.consumer
+      ? { ...st, sub: currentEp.consumer.stationSub || currentEp.consumer.badge }
+      : st,
+  );
   const trackItems = [];
-  MAIN_STATIONS.forEach((st, i) => {
+  stations.forEach((st, i) => {
     trackItems.push(buildStationCard(st, step, visitedStations.has(st.id), stationOrigins, store));
-    if (i < MAIN_STATIONS.length - 1) {
-      const nextId = MAIN_STATIONS[i + 1].id;
+    if (i < stations.length - 1) {
+      const nextId = stations[i + 1].id;
       const lit = visitedStations.has(nextId) || step?.station === nextId;
       trackItems.push(
         el('button', {

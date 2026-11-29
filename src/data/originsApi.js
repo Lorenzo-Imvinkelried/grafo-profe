@@ -172,7 +172,7 @@ export const API_ORIGINS = {
     triggerKind: 'CODE',
     triggerTitle: 'servicio-pedidos/InventarioClient.java:56-67 o Swagger UI',
     triggerText:
-      'Cuando un pedido se cancela o expira en servicio-pedidos, InventarioClient dispara DELETE /api/inventario/pedidos/{pedidoId}/reservas.',
+      'Cuando un pedido se cancela (PedidoServicioImpl:168), falla una reserva (rollback en :76) o expira por batch (PedidosItemWriter:39), servicio-pedidos dispara este DELETE.',
     input: 'Long pedidoId',
     output: 'HTTP DELETE /api/inventario/pedidos/{pedidoId}/reservas',
   },

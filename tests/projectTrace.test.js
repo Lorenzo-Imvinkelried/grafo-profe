@@ -31,6 +31,7 @@ describe('Visualizador Cero Magia · Integridad de datos, líneas y flujo', () =
       '../src/ui/startupTab.js',
       '../src/ui/requestTab.js',
       '../src/ui/requestSender.js',
+      '../src/ui/endpointPicker.js',
       '../src/ui/quickMapView.js',
       '../src/ui/mocksTab.js',
       '../src/ui/originDrawer.js',
@@ -192,6 +193,16 @@ describe('Visualizador Cero Magia · Integridad de datos, líneas y flujo', () =
       }
       const clientFile = SNIPPETS[ORIGINS[ep.stationOrigins.client].snippetKey].filePath;
       assert.ok(!clientFile.includes('Controlador.java'), `Cliente en ${ep.id} NO debe abrir Controlador (${clientFile})`);
+
+      assert.ok(ep.consumer, `Falta metadata consumer en ${ep.id}`);
+      assert.ok(['service', 'frontend', 'manual'].includes(ep.consumer.kind), `consumer.kind inválido en ${ep.id}`);
+      assert.ok(ep.consumer.badge && ep.consumer.stationSub && ep.consumer.detail?.length >= 25, `consumer incompleto en ${ep.id}`);
+      if (ep.consumer.kind === 'service' || ep.consumer.kind === 'frontend') {
+        assert.ok(!clientFile.includes('OpenApiConfig.java'), `${ep.id} declara consumer real (${ep.consumer.kind}) pero client abre OpenApiConfig`);
+      }
+      if (ep.consumer.kind === 'manual') {
+        assert.ok(!clientFile.includes('Client.java'), `${ep.id} declara consumer manual pero client abre ${clientFile}`);
+      }
 
       const qm = ENDPOINT_QUICK_MAPS[ep.id];
       assert.ok(qm && qm.ida.length >= 3 && qm.vuelta.length >= 2, `QuickMap incompleto en ${ep.id}`);

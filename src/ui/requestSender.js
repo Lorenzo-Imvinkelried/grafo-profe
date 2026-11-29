@@ -5,6 +5,7 @@
 
 import { ENDPOINTS, PROJECT_META, REQUEST_FIELDS } from '../data/projectTrace.js';
 import { clear, el } from '../utils/dom.js';
+import { renderEndpointPicker } from './endpointPicker.js';
 import { renderQuickMap } from './quickMapView.js';
 
 function renderPreview(slot, store, state) {
@@ -197,22 +198,6 @@ export function createRequestSender(store) {
   let lastProdCount = -1;
   let lastResCount = -1;
 
-  function renderPicker(state) {
-    clear(pickerSlot);
-    pickerSlot.append(
-      ...ENDPOINTS.map((ep) =>
-        el('button', {
-          type: 'button',
-          className: `ep-btn ${state.endpointId === ep.id ? 'active' : ''}`,
-          onClick: () => store.setEndpoint(ep.id),
-        }, [
-          el('span', { className: `verb verb-${ep.method}`, text: ep.method }),
-          el('span', { className: 'ep-path', text: ep.path.replace('/api/inventario', '') }),
-        ]),
-      ),
-    );
-  }
-
   function renderForm(state) {
     clear(formSlot);
     const ep = ENDPOINTS.find((e) => e.id === state.endpointId) || ENDPOINTS[2];
@@ -227,7 +212,7 @@ export function createRequestSender(store) {
 
   return function render(container, state) {
     if (!root || !container.contains(root)) {
-      pickerSlot = el('div', { className: 'ep-list' });
+      pickerSlot = el('div', { className: 'ep-picker-wrap' });
       formSlot = el('div', { className: 'form-card' });
       previewSlot = el('div', {});
       quickMapSlot = el('div', {});
@@ -241,7 +226,7 @@ export function createRequestSender(store) {
             store.openDrawer(ep.stationOrigins.client);
           },
         }, [
-          el('strong', { text: '5 Endpoints reales · InventarioControlador (:8081)' }),
+          el('strong', { text: 'servicio-inventario EXPONE 5 endpoints (:8081)' }),
           el('span', { text: PROJECT_META.backendNotice }),
         ]),
         pickerSlot,
@@ -253,7 +238,7 @@ export function createRequestSender(store) {
       lastEndpoint = null;
     }
 
-    renderPicker(state);
+    renderEndpointPicker(pickerSlot, store, state);
     const needsFormRebuild =
       lastEndpoint !== state.endpointId ||
       lastProdCount !== state.db.productos.length ||

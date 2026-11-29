@@ -12,22 +12,52 @@ export { buildRequestJourney };
 export const ENDPOINTS = [
   {
     id: 'get-list', method: 'GET', path: '/api/inventario/productos', label: 'Listar productos',
+    consumer: {
+      kind: 'manual',
+      badge: 'Solo Swagger UI / Postman',
+      stationSub: 'Swagger UI / Postman / MockMvc',
+      detail: 'Ningún microservicio la consume por código en el repo. Se invoca manualmente vía Swagger UI (:8081/swagger-ui.html), Postman o MockMvc (InventarioControladorTest.java:49).',
+    },
     stationOrigins: { client: 'api-swagger-sender', controller: 'api-get-list-ctrl', service: 'api-get-list-svc', repository: 'req-repo-prod', database: 'boot-flyway-v2', mapper: 'api-prod-mapper', error: 'req-handler-404' },
   },
   {
     id: 'get-disp', method: 'GET', path: '/api/inventario/productos/{id}/disponibilidad', label: 'Consultar stock',
+    consumer: {
+      kind: 'manual',
+      badge: 'Solo Swagger UI / Postman',
+      stationSub: 'Swagger UI / Postman / MockMvc',
+      detail: 'Ningún microservicio la consume por código en el repo. Se invoca manualmente vía Swagger UI (:8081/swagger-ui.html), Postman o MockMvc (InventarioControladorTest.java:62).',
+    },
     stationOrigins: { client: 'api-swagger-sender', controller: 'api-get-disp-ctrl', service: 'api-get-disp-svc', repository: 'req-repo-prod', database: 'boot-flyway-v2', mapper: 'api-prod-mapper', error: 'req-handler-404' },
   },
   {
     id: 'post-reserva', method: 'POST', path: '/api/inventario/reservas', label: 'Crear reserva',
+    consumer: {
+      kind: 'service',
+      badge: 'servicio-pedidos (InventarioClient)',
+      stationSub: 'servicio-pedidos · InventarioClient',
+      detail: 'Consumida por servicio-pedidos (:8082) vía InventarioClient.reservarItem() al crear un pedido (PedidoServicioImpl.java:67). También usable desde Swagger UI / MockMvc.',
+    },
     stationOrigins: { client: 'req-sender', controller: 'req-controller-in', service: 'req-service-enter', repository: 'req-repo', database: 'req-db-commit', mapper: 'req-mapper', error: 'req-handler-409' },
   },
   {
     id: 'delete-one', method: 'DELETE', path: '/api/inventario/reservas/{id}', label: 'Liberar 1 reserva',
+    consumer: {
+      kind: 'manual',
+      badge: 'Solo Swagger UI / Postman',
+      stationSub: 'Swagger UI / Postman / MockMvc',
+      detail: 'Ningún microservicio la consume por código en el repo. Se invoca manualmente vía Swagger UI (:8081/swagger-ui.html), Postman o MockMvc (InventarioControladorTest.java:103).',
+    },
     stationOrigins: { client: 'api-swagger-sender', controller: 'api-del-one-ctrl', service: 'api-del-one-svc', repository: 'req-repo-res', database: 'req-entity', mapper: 'req-mapper', error: 'req-handler-404' },
   },
   {
     id: 'delete-pedido', method: 'DELETE', path: '/api/inventario/pedidos/{pedidoId}/reservas', label: 'Liberar por pedido',
+    consumer: {
+      kind: 'service',
+      badge: 'servicio-pedidos (InventarioClient)',
+      stationSub: 'servicio-pedidos · InventarioClient',
+      detail: 'Consumida por servicio-pedidos (:8082) vía InventarioClient.liberarReservasPorPedido() al cancelar/rollback (PedidoServicioImpl.java:76,168) o expirar por batch (PedidosItemWriter.java:39).',
+    },
     stationOrigins: { client: 'api-del-ped-sender', controller: 'api-del-ped-ctrl', service: 'api-del-ped-svc', repository: 'req-repo-res', database: 'req-entity', mapper: 'req-mapper', error: 'req-handler-404' },
   },
 ];
@@ -47,7 +77,7 @@ export const PROJECT_META = {
   endpoint: 'POST /api/inventario/reservas',
   runtimeDb: 'PostgreSQL (inventariodb)',
   backendNotice:
-    'Este repo es solo Backend (sin frontend): este panel simula a Swagger UI / Postman —o a InventarioClient desde servicio-pedidos— enviando el HTTP al endpoint real.',
+    'servicio-inventario EXPONE estas 5 URLs en :8081 (no tiene frontend). Debajo de cada URL ves quién la consume en el repo real: servicio-pedidos o solo Swagger UI / Postman.',
 };
 
 export const TABLES_SCHEMA = {
