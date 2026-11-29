@@ -1,0 +1,206 @@
+/* Estilos para selector de las 5 APIs y edición en vivo de tablas PostgreSQL */
+
+.ep-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ep-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.ep-btn:hover { border-color: var(--border-strong); color: var(--text-primary); }
+.ep-btn.active {
+  border-color: var(--accent-primary);
+  background: rgba(56, 189, 248, 0.14);
+  color: #e0f2fe;
+}
+
+.verb {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 4px;
+  min-width: 50px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.verb-GET { background: var(--tone-success-bg); color: var(--tone-success); }
+.verb-POST { background: var(--tone-info-bg); color: var(--tone-info); }
+.verb-DELETE { background: var(--tone-danger-bg); color: var(--tone-danger); }
+
+.ep-path {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+
+.form-three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* Tablas editables en vivo */
+.table-scroll {
+  max-height: 225px;
+  overflow-y: auto;
+}
+
+.table-title-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.table-title-btn:hover { color: #7dd3fc; text-decoration: underline; }
+
+.mini-action {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface-2);
+  color: #7dd3fc;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 5px;
+}
+
+.mini-action:hover { border-color: var(--accent-primary); }
+
+.cell-input {
+  width: 100%;
+  padding: 3px 6px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: rgba(11, 17, 32, 0.6);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.cell-input:hover { border-color: var(--border-strong); }
+.cell-input:focus { border-color: var(--accent-primary); outline: none; }
+.cell-num { width: 64px; text-align: right; }
+
+.state-toggle {
+  border: 1px solid transparent;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.state-toggle.act { background: var(--tone-success-bg); color: var(--tone-success); border-color: rgba(52, 211, 153, 0.4); }
+.state-toggle.lib { background: rgba(148, 163, 184, 0.15); color: var(--text-muted); border-color: var(--border-subtle); }
+
+.row-del {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  padding: 2px 5px;
+}
+
+.row-del:hover { color: var(--tone-danger); }
+
+/* Resumen rápido Ida y Vuelta a la izquierda */
+.quick-map-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.qm-hint {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.qm-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.qm-dir {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  font-family: var(--font-mono);
+}
+
+.qm-dir.ida { color: #7dd3fc; }
+.qm-dir.vuelta { color: #34d399; }
+
+.qm-chain {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.qm-item {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-code);
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.qm-item:hover {
+  border-color: var(--accent-primary);
+  background: var(--bg-card-hover);
+}
+
+.qm-item.active {
+  border-color: var(--accent-primary);
+  background: rgba(56, 189, 248, 0.16);
+}
+
+.qm-item.vuelta.active {
+  border-color: var(--tone-success);
+  background: var(--tone-success-bg);
+}
+
+.qm-label {
+  font-size: 11px;
+  color: var(--text-primary);
+}
+
+.qm-file {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
+.qm-arrow {
+  font-size: 12px;
+  color: #475569;
+  font-weight: 700;
+}

@@ -1,0 +1,10 @@
+{
+  "name": "explorador-arquitectura-ejecucion",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Explorador Interactivo de Arquitectura y Ejecución guiado por contrato JSON v1.0.0",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}

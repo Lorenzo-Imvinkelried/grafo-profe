@@ -1,0 +1,1795 @@
+{
+  "schemaVersion": "1.0.0",
+  "metadata": {
+    "sourceType": "STATIC_RECONSTRUCTION",
+    "generatedAt": "2026-11-28T17:50:00-03:00",
+    "generator": "Antigravity Static Architecture Analyzer",
+    "disclaimer": "Este modelo es una reconstrucción estática obtenida mediante análisis del código fuente del repositorio (servicio-inventario y su invocador InventarioClient en servicio-pedidos). No representa una captura de ejecución en runtime ni telemetría real; los comportamientos implícitos de Spring, Jackson, Hibernate y Mockito se marcan explícitamente como INFERRED."
+  },
+  "project": {
+    "name": "servicio-inventario",
+    "language": "Java 17",
+    "stack": [
+      "Spring Boot 3.3.0",
+      "Spring Web (REST / Jackson)",
+      "Spring Data JPA (Hibernate)",
+      "PostgreSQL (runtimeOnly)",
+      "Flyway (flyway-core + flyway-database-postgresql)",
+      "Springdoc OpenAPI / Swagger UI 2.5.0",
+      "Lombok 1.18.38",
+      "JUnit 5 + Mockito + MockMvc",
+      "H2 (testRuntimeOnly)",
+      "JaCoCo 0.8.14",
+      "Gradle"
+    ]
+  },
+  "components": [
+    {
+      "id": "comp-inventario-client",
+      "name": "InventarioClient",
+      "layer": "CLIENT",
+      "responsibility": "Cliente HTTP en servicio-pedidos (puerto 8082) que invoca los endpoints REST de servicio-inventario usando RestClient y propaga el header X-Trace-Id desde MDC.",
+      "filePath": "servicio-pedidos/src/main/java/com/fube/pedidos/clientes/InventarioClient.java",
+      "dependencies": [
+        "comp-trace-filter",
+        "comp-inventario-controlador"
+      ]
+    },
+    {
+      "id": "comp-app",
+      "name": "InventarioApplication",
+      "layer": "INFRA",
+      "responsibility": "Punto de entrada @SpringBootApplication que inicia el contexto de Spring Boot en el puerto configurado.",
+      "filePath": "servicio-inventario/src/main/java/com/fube/inventario/InventarioApplication.java",
+      "dependencies": [
+        "comp-app-properties",
+        "comp-flyway-v1",
+        "comp-flyway-v2",
+        "comp-openapi-config",
+        "comp-trace-filter"
+      ]
+    },
+    {
+      "id": "comp-app-properties",
+      "name": "application.properties",
+      "layer": "INFRA",
+      "responsibility": "Configuración de puerto (8081), conexión JDBC a PostgreSQL (inventariodb), Hibernate ddl-auto=validate, habilitación de Flyway y patrón de logs con traceId.",
+      "filePath": "servicio-inventario/src/main/resources/application.properties",
+      "dependencies": [
+        "comp-postgres-db"
+      ]
+    },
+    {
+      "id": "comp-openapi-config",
+      "name": "OpenApiConfig",
+      "layer": "INFRA",
+      "responsibility": "Define el @Bean OpenAPI con metadatos de título, versión, descripción y contacto para Swagger UI.",
+      "filePath": "servicio-inventario/src/main/java/com/fube/inventario/config/OpenApiConfig.java",
+      "dependencies": []
+    },
+    {
+      "id": "comp-trace-filter",
+      "name": "TraceFilter",
+      "layer": "INFRA",
+      "responsibility": "Filtro Servlet (@Order(Ordered.HIGHEST_PRECEDENCE)) que lee o genera X-Trace-Id, lo guarda en MDC para trazabilidad en logs y lo limpia en finally.",
+      "filePath": "servicio-inventario/src/main/java/com/fube/inventario/config/TraceFilter.java",
+      "dependencies": [
+        "comp-inventario-controlador"
+      ]
+    },
+    {
+      "id": "comp-flyway-v1",
+      "name": "V1__create_inventario_tables.sql",
+      "layer": "PERSISTENCE",
+      "responsibility": "Migración DDL de Flyway que crea las tablas productos y reservas con restricciones CHECK, clave foránea fk_reservas_producto e índices.",
+      "filePath": "servicio-inventario/src/main/resources/db/migration/V1__create_inventario_tables.sql",
+      "dependencies": [
+        "comp-postgres-db"
+      ]
+    },
+    {
+      "id": "comp-flyway-v2",
+      "name": "V2__seed_productos.sql",
+      "layer": "PERSISTENCE",
+      "responsibility": "Migración DML de Flyway que inserta los 10 productos iniciales con su stock disponible en la tabla productos.",
+      "filePath": "servicio-inventario/src/main/resources/db/migration/V2__seed_productos.sql",
+      "dependencies": [
+        "comp-flyway-v1",
+        "comp-postgres-db"
+      ]
+    },
+    {
+      "id": "comp-postgres-db",
+      "name": "PostgreSQL (inventariodb)",
+      "layer": "PERSISTENCE",
+      "responsibility": "Base de datos relacional dedicada del microservicio servicio-inventario (jdbc:postgresql://localhost:5432/inventariodb).",
+      "filePath": "servicio-inventario/src/main/resources/application.properties",
+      "dependencies": []
+    },
+    {
+      "id": "comp-h2-db",
+      "name": "H2 In-Memory Database",
+      "layer": "PERSISTENCE",
+      "responsibility": "Base de datos SQL efímera en memoria utilizada exclusivamente en ReservaRepositorioTest (@DataJpaTest con ddl-auto=create-drop y Flyway deshabilitado).",
+      "filePath": "servicio-inventario/src/test/java/com/fube/inventario/repositorio/ReservaRepositorioTest.java",
+      "dependencies": []
+    },
+    {
+      "id": "comp-inventario-controlador",
+      "name": "InventarioControlador",
+      "layer": "API",
+      "responsibility": "Controlador @RestController bajo /api/inventario que expone 5 endpoints HTTP (GET productos, GET disponibilidad, POST reservas, DELETE reserva, DELETE reservas por pedido).",
+      "filePath": "servicio-inventario/src/main/java/com/fube/inventario/controladores/InventarioControlador.java",
+      "dependencies": [
+        "comp-inventario-servicio",
+        "comp-reserva-request-dto",
+        "comp-reserva-response-dto",
+        "comp-producto-dto"
+      ]
+    },
+    {
+      "id": "comp-global-exception-handler",
+      "name": "GlobalExceptionHandler",
+      "layer": "ERROR_HANDLER",
+      "responsibility": "Manejador global @RestControllerAdvice que traduce StockInsuficienteException a 409, RecursoNoEncontradoException a 404 y Exception genérica a 500 usando ErrorDetalleDTO.",
+      "filePath": "servicio-inventario/src/main/java/com/fube/inventario/excepciones/GlobalExceptionHandler.java",
+      "dependencies": [
+        "comp-error-detalle-dto"
+      ]
+    },
+    {
+      "id": "comp-error-detalle-dto",
+      "name": "ErrorDetalleDTO",
+      "layer": "API",
+      "responsibility": "DTO estándar de respuesta de error con timestamp, status, error, mensaje y path.",
+      "filePath": "servicio-inventario/src/main/java/com/fube/inventario/excepciones/ErrorDetalleDTO.java",
+      "dependencies": []
+    },
+    {
+      "id": "comp-reserva-request-dto",
+      "name": "ReservaRequestDTO",
+      "layer": "API",
+      "responsibility": "DTO de entrada para POST /api/inventario/reservas con productoId, pedidoId y cantidad.",
+      "filePath": "servicio-inventario/src/main/java/com/fube/inventario/dto/ReservaRequestDTO.java",
+      "dependencies": []
+    },
+    {
+      "id": "comp-reserva-response-dto",
+      "name": "ReservaResponseDTO",
+      "layer": "API",
+      "responsibility": "DTO de salida para operaciones de reserva con id, productoId, nombreProducto, pedidoId, cantidad y estado.",
+      "filePath": "servicio-inventario/src/main/java/com/fube/inventario/dto/ReservaResponseDTO.java",
+      "dependencies": [
+        "comp-estado-reserva"
+      ]
+    },
+    {
+      "id": "comp-producto-dto",
+      "name": "ProductoDTO",
+      "layer": "API",
+      "responsibility": "DTO de salida de producto con id, nombre y cantidadDisponible.",
+      "filePath": "servicio-inventario/src/main/java/com/fube/inventario/dto/ProductoDTO.java",
+      "dependencies": []
+    },
+    {
+      "id": "comp-reserva-mapper",
+      "name": "ReservaMapper",
+      "layer": "SERVICE",
+      "responsibility": "Convierte la entidad Reserva en ReservaResponseDTO aplanando productoId y nombreProducto con verificación de nulidad.",
+      "filePath": "servicio-inventario/src/main/java/com/fube/inventario/mapper/ReservaMapper.java",
+      "dependencies": [
+        "comp-reserva",
+        "comp-producto",
+        "comp-reserva-response-dto"
+      ]
+    },
+    {
+      "id": "comp-producto-mapper",
+      "name": "ProductoMapper",
+      "layer": "SERVICE",
+      "responsibility": "Convierte bidireccionalmente entre la entidad Producto y ProductoDTO mediante métodos estáticos toDTO y toEntity.",
+      "filePath": "servicio-inventario/src/main/java/com/fube/inventario/mapper/ProductoMapper.java",
+      "dependencies": [
+        "comp-producto",
+        "comp-producto-dto"
+      ]
+    },
+    {
+      "id": "comp-inventario-servicio",
+      "name": "InventarioServicio",
+      "layer": "SERVICE",
+      "responsibility": "Servicio de negocio (@Service) que consulta disponibilidad, reserva stock de forma atómica (@Transactional) y libera reservas de manera idempotente.",
+      "filePath": "servicio-inventario/src/main/java/com/fube/inventario/servicios/InventarioServicio.java",
+      "dependencies": [
+        "comp-producto-repositorio",
+        "comp-reserva-repositorio",
+        "comp-producto",
+        "comp-reserva",
+        "comp-estado-reserva",
+        "comp-reserva-mapper",
+        "comp-producto-mapper",
+        "comp-reserva-request-dto",
+        "comp-reserva-response-dto",
+        "comp-producto-dto"
+      ]
+    },
+    {
+      "id": "comp-producto-repositorio",
+      "name": "ProductoRepositorio",
+      "layer": "PERSISTENCE",
+      "responsibility": "Repositorio Spring Data JPA (JpaRepository<Producto, Long>) para persistencia sobre la tabla productos.",
+      "filePath": "servicio-inventario/src/main/java/com/fube/inventario/repositorio/ProductoRepositorio.java",
+      "dependencies": [
+        "comp-producto",
+        "comp-postgres-db"
+      ]
+    },
+    {
+      "id": "comp-reserva-repositorio",
+      "name": "ReservaRepositorio",
+      "layer": "PERSISTENCE",
+      "responsibility": "Repositorio Spring Data JPA (JpaRepository<Reserva, Long>) con consultas derivadas por pedidoId, productoId y estado.",
+      "filePath": "servicio-inventario/src/main/java/com/fube/inventario/repositorio/ReservaRepositorio.java",
+      "dependencies": [
+        "comp-reserva",
+        "comp-estado-reserva",
+        "comp-postgres-db"
+      ]
+    },
+    {
+      "id": "comp-producto",
+      "name": "Producto",
+      "layer": "DOMAIN",
+      "responsibility": "Entidad JPA (@Entity @Table(\"productos\")) con id autoincremental (IDENTITY), nombre y cantidadDisponible mapeada a cantidad_disponible.",
+      "filePath": "servicio-inventario/src/main/java/com/fube/inventario/modelos/Producto.java",
+      "dependencies": []
+    },
+    {
+      "id": "comp-reserva",
+      "name": "Reserva",
+      "layer": "DOMAIN",
+      "responsibility": "Entidad JPA (@Entity @Table(\"reservas\")) relacionada @ManyToOne(LAZY) con Producto, más pedidoId, cantidad y estado (@Enumerated(STRING)).",
+      "filePath": "servicio-inventario/src/main/java/com/fube/inventario/modelos/Reserva.java",
+      "dependencies": [
+        "comp-producto",
+        "comp-estado-reserva"
+      ]
+    },
+    {
+      "id": "comp-estado-reserva",
+      "name": "EstadoReserva",
+      "layer": "DOMAIN",
+      "responsibility": "Enumeración de dominio con los estados posibles de una reserva: ACTIVA y LIBERADA.",
+      "filePath": "servicio-inventario/src/main/java/com/fube/inventario/modelos/EstadoReserva.java",
+      "dependencies": []
+    },
+    {
+      "id": "comp-servicio-test",
+      "name": "InventarioServicioTest",
+      "layer": "CLIENT",
+      "responsibility": "Suite de 6 tests unitarios con JUnit 5 y @ExtendWith(MockitoExtension.class) que prueba la lógica de InventarioServicio de forma aislada.",
+      "filePath": "servicio-inventario/src/test/java/com/fube/inventario/servicios/InventarioServicioTest.java",
+      "dependencies": [
+        "comp-inventario-servicio",
+        "comp-mock-producto-repo",
+        "comp-mock-reserva-repo",
+        "comp-reserva-request-dto",
+        "comp-reserva-response-dto",
+        "comp-producto",
+        "comp-reserva"
+      ]
+    },
+    {
+      "id": "comp-mock-producto-repo",
+      "name": "@Mock ProductoRepositorio (Mockito)",
+      "layer": "TEST_DOUBLE",
+      "responsibility": "Doble de prueba Mockito que reemplaza a ProductoRepositorio en InventarioServicioTest mediante stubbing (when/thenReturn) y verify.",
+      "filePath": "servicio-inventario/src/test/java/com/fube/inventario/servicios/InventarioServicioTest.java",
+      "dependencies": [
+        "comp-producto-repositorio"
+      ]
+    },
+    {
+      "id": "comp-mock-reserva-repo",
+      "name": "@Mock ReservaRepositorio (Mockito)",
+      "layer": "TEST_DOUBLE",
+      "responsibility": "Doble de prueba Mockito que reemplaza a ReservaRepositorio en InventarioServicioTest mediante stubbing (thenAnswer/thenReturn) y verify.",
+      "filePath": "servicio-inventario/src/test/java/com/fube/inventario/servicios/InventarioServicioTest.java",
+      "dependencies": [
+        "comp-reserva-repositorio"
+      ]
+    },
+    {
+      "id": "comp-controlador-test",
+      "name": "InventarioControladorTest",
+      "layer": "CLIENT",
+      "responsibility": "Suite de 6 tests de capa web (@WebMvcTest) que verifica endpoints REST, serialización JSON y códigos HTTP 200, 201, 404 y 409.",
+      "filePath": "servicio-inventario/src/test/java/com/fube/inventario/controladores/InventarioControladorTest.java",
+      "dependencies": [
+        "comp-mock-mvc",
+        "comp-inventario-controlador",
+        "comp-global-exception-handler",
+        "comp-mock-servicio"
+      ]
+    },
+    {
+      "id": "comp-mock-mvc",
+      "name": "MockMvc (Spring Test)",
+      "layer": "TEST_DOUBLE",
+      "responsibility": "Simulador HTTP en memoria que ejecuta GET, POST y DELETE contra InventarioControlador y GlobalExceptionHandler sin abrir puerto de red.",
+      "filePath": "servicio-inventario/src/test/java/com/fube/inventario/controladores/InventarioControladorTest.java",
+      "dependencies": [
+        "comp-inventario-controlador",
+        "comp-global-exception-handler"
+      ]
+    },
+    {
+      "id": "comp-mock-servicio",
+      "name": "@MockBean InventarioServicio (Mockito)",
+      "layer": "TEST_DOUBLE",
+      "responsibility": "Doble de prueba Mockito inyectado en el contexto @WebMvcTest para aislar InventarioControlador de la lógica real y la base de datos.",
+      "filePath": "servicio-inventario/src/test/java/com/fube/inventario/controladores/InventarioControladorTest.java",
+      "dependencies": [
+        "comp-inventario-servicio"
+      ]
+    },
+    {
+      "id": "comp-repositorio-test",
+      "name": "ReservaRepositorioTest",
+      "layer": "CLIENT",
+      "responsibility": "Test @DataJpaTest que verifica las consultas derivadas de ReservaRepositorio contra una base H2 en memoria.",
+      "filePath": "servicio-inventario/src/test/java/com/fube/inventario/repositorio/ReservaRepositorioTest.java",
+      "dependencies": [
+        "comp-producto-repositorio",
+        "comp-reserva-repositorio",
+        "comp-h2-db"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "scenario-startup-flyway",
+      "title": "Arranque de servicio-inventario y migraciones Flyway sobre PostgreSQL",
+      "description": "Reconstrucción del arranque de Spring Boot en el puerto 8081: lectura de application.properties, ejecución de migraciones V1 y V2 con Flyway sobre PostgreSQL (inventariodb), validación de esquema por Hibernate y registro de beans de Swagger y TraceFilter.",
+      "traceId": "trace-startup-001",
+      "entryStepId": "step-start-1",
+      "steps": [
+        {
+          "id": "step-start-1",
+          "spanId": "span-start-001",
+          "parentSpanId": null,
+          "timestamp": null,
+          "componentId": "comp-app",
+          "eventType": "METHOD_CALL",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "InventarioApplication.java:9-11",
+            "warning": null
+          },
+          "invocation": {
+            "signature": "InventarioApplication.main(String[] args)",
+            "returnType": "void",
+            "throws": []
+          },
+          "internalCalls": [
+            {
+              "method": "SpringApplication.run(InventarioApplication.class, args)",
+              "note": "Arranca el ApplicationContext de Spring Boot y escanea el paquete com.fube.inventario.",
+              "evidenceLevel": "STATIC_CODE"
+            }
+          ],
+          "packet": {
+            "label": "Arranque Spring Boot",
+            "language": "java",
+            "code": "@SpringBootApplication\npublic class InventarioApplication {\n    public static void main(String[] args) {\n        SpringApplication.run(InventarioApplication.class, args);\n    }\n}"
+          },
+          "diff": [
+            {
+              "property": "applicationContext",
+              "before": "STOPPED",
+              "after": "INITIALIZING",
+              "changeType": "MODIFIED"
+            }
+          ],
+          "explanation": "Punto de entrada de la JVM que inicia Spring Boot mediante @SpringBootApplication.\nEl escaneo de componentes descubre controladores, servicios, repositorios, filtros y configuraciones.",
+          "nextStepId": "step-start-2",
+          "branches": []
+        },
+        {
+          "id": "step-start-2",
+          "spanId": "span-start-002",
+          "parentSpanId": "span-start-001",
+          "timestamp": null,
+          "componentId": "comp-app-properties",
+          "eventType": "METHOD_CALL",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "application.properties:1-15",
+            "warning": "En runtime la base configurada es PostgreSQL (inventariodb), no H2; H2 solo se declara como testRuntimeOnly en build.gradle:42 y se usa en ReservaRepositorioTest."
+          },
+          "invocation": {
+            "signature": "Spring Boot Environment carga classpath:application.properties",
+            "returnType": "Environment",
+            "throws": []
+          },
+          "internalCalls": [
+            {
+              "method": "DataSourceProperties / FlywayProperties / JpaProperties binding",
+              "note": "Comportamiento implícito de auto-configuración de Spring Boot para enlazar propiedades.",
+              "evidenceLevel": "INFERRED"
+            }
+          ],
+          "packet": {
+            "label": "Configuración de servicio-inventario",
+            "language": "properties",
+            "code": "server.port=8081\nspring.datasource.url=jdbc:postgresql://localhost:5432/inventariodb\nspring.jpa.hibernate.ddl-auto=validate\nspring.flyway.enabled=true\nlogging.pattern.console=%d{yyyy-MM-dd HH:mm:ss} [%thread] [traceId=%X{traceId:-}] %-5level %logger{36} - %msg%n"
+          },
+          "diff": [
+            {
+              "property": "server.port",
+              "before": "8080 (default)",
+              "after": "8081",
+              "changeType": "MODIFIED"
+            },
+            {
+              "property": "spring.flyway.enabled",
+              "before": "unset",
+              "after": "true",
+              "changeType": "ADDED"
+            }
+          ],
+          "explanation": "Spring lee application.properties para fijar el puerto 8081, conectar a PostgreSQL (inventariodb) y activar Flyway.\nConfigura Hibernate en modo validate para prohibir cambios automáticos de esquema fuera de las migraciones.",
+          "nextStepId": "step-start-3",
+          "branches": []
+        },
+        {
+          "id": "step-start-3",
+          "spanId": "span-start-003",
+          "parentSpanId": "span-start-001",
+          "timestamp": null,
+          "componentId": "comp-flyway-v1",
+          "eventType": "MIGRATION",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "V1__create_inventario_tables.sql:1-17",
+            "warning": "La ejecución automática de Flyway antes de inicializar EntityManagerFactory es inferida del ciclo de vida de Spring Boot + flyway-core (build.gradle:31-32)."
+          },
+          "invocation": {
+            "signature": "Flyway.migrate() -> V1__create_inventario_tables.sql",
+            "returnType": "MigrateResult",
+            "throws": []
+          },
+          "internalCalls": [
+            {
+              "method": "FlywayAutoConfiguration.flywayInitializer()",
+              "note": "Ejecuta scripts pendientes en classpath:db/migration y registra la versión en flyway_schema_history.",
+              "evidenceLevel": "INFERRED"
+            }
+          ],
+          "packet": {
+            "label": "DDL Migración V1",
+            "language": "sql",
+            "code": "CREATE TABLE productos (\n    id BIGSERIAL PRIMARY KEY,\n    nombre VARCHAR(255) NOT NULL,\n    cantidad_disponible INT NOT NULL CHECK (cantidad_disponible >= 0)\n);\nCREATE TABLE reservas (\n    id BIGSERIAL PRIMARY KEY,\n    producto_id BIGINT NOT NULL,\n    pedido_id BIGINT NOT NULL,\n    cantidad INT NOT NULL CHECK (cantidad > 0),\n    estado VARCHAR(50) NOT NULL,\n    CONSTRAINT fk_reservas_producto FOREIGN KEY (producto_id) REFERENCES productos (id)\n);\nCREATE INDEX idx_reservas_pedido ON reservas (pedido_id);\nCREATE INDEX idx_reservas_producto ON reservas (producto_id);"
+          },
+          "diff": [
+            {
+              "property": "schema.tables",
+              "before": "[]",
+              "after": "[\"productos\", \"reservas\"]",
+              "changeType": "ADDED"
+            }
+          ],
+          "explanation": "Flyway ejecuta V1 para crear las tablas productos y reservas en inventariodb con restricciones CHECK e índices.\nAsí se garantiza integridad en la base (stock >= 0, cantidad > 0) y versionado reproducible del esquema.",
+          "nextStepId": "step-start-4",
+          "branches": []
+        },
+        {
+          "id": "step-start-4",
+          "spanId": "span-start-004",
+          "parentSpanId": "span-start-001",
+          "timestamp": null,
+          "componentId": "comp-flyway-v2",
+          "eventType": "MIGRATION",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "V2__seed_productos.sql:1-11",
+            "warning": null
+          },
+          "invocation": {
+            "signature": "Flyway.migrate() -> V2__seed_productos.sql",
+            "returnType": "MigrateResult",
+            "throws": []
+          },
+          "internalCalls": [
+            {
+              "method": "INSERT INTO productos (10 filas semilla)",
+              "note": "Inserta el catálogo inicial de 10 productos una única vez según el historial de Flyway.",
+              "evidenceLevel": "STATIC_CODE"
+            }
+          ],
+          "packet": {
+            "label": "Seed Migración V2",
+            "language": "sql",
+            "code": "INSERT INTO productos (nombre, cantidad_disponible) VALUES\n('Notebook Lenovo ThinkPad E14', 15),\n('Monitor Samsung 24\" IPS FHD', 25),\n('Teclado Mecánico Redragon Kumara', 40),\n('Mouse Inalámbrico Logitech G305', 50),\n-- ... 6 productos adicionales (total 10 filas)"
+          },
+          "diff": [
+            {
+              "property": "productos.rowCount",
+              "before": "0",
+              "after": "10",
+              "changeType": "MODIFIED"
+            }
+          ],
+          "explanation": "Tras V1, Flyway ejecuta V2 para poblar la tabla productos con 10 productos iniciales y su stock.\nAl quedar registrada en el historial de Flyway, no vuelve a duplicar datos en reinicios posteriores.",
+          "nextStepId": "step-start-5",
+          "branches": []
+        },
+        {
+          "id": "step-start-5",
+          "spanId": "span-start-005",
+          "parentSpanId": "span-start-001",
+          "timestamp": null,
+          "componentId": "comp-postgres-db",
+          "eventType": "VALIDATION",
+          "evidence": {
+            "level": "INFERRED",
+            "sourceRef": "application.properties:8",
+            "warning": "La verificación exacta de metadatos JDBC contra las entidades Producto y Reserva la realiza Hibernate implícitamente al inicializar JPA con ddl-auto=validate."
+          },
+          "invocation": {
+            "signature": "Hibernate SchemaValidator.validate(Producto, Reserva)",
+            "returnType": "void",
+            "throws": []
+          },
+          "internalCalls": [
+            {
+              "method": "Validación de @Table(\"productos\") y @Table(\"reservas\")",
+              "note": "Comprueba que las columnas definidas en Producto.java:18-45 y Reserva.java:18-41 existan en inventariodb.",
+              "evidenceLevel": "INFERRED"
+            }
+          ],
+          "packet": {
+            "label": "Validación JPA ddl-auto=validate",
+            "language": "text",
+            "code": "Entidades validadas contra PostgreSQL:\n- Producto -> productos (id, nombre, cantidad_disponible)\n- Reserva  -> reservas  (id, producto_id, pedido_id, cantidad, estado)"
+          },
+          "diff": [
+            {
+              "property": "jpa.schemaValidation",
+              "before": "PENDING",
+              "after": "VALIDATED",
+              "changeType": "MODIFIED"
+            }
+          ],
+          "explanation": "Hibernate contrasta las anotaciones @Entity de Producto y Reserva contra las tablas creadas por Flyway.\nSi hubiera alguna columna faltante o incompatible, la aplicación abortaría el arranque de inmediato.",
+          "nextStepId": "step-start-6",
+          "branches": []
+        },
+        {
+          "id": "step-start-6",
+          "spanId": "span-start-006",
+          "parentSpanId": "span-start-001",
+          "timestamp": null,
+          "componentId": "comp-openapi-config",
+          "eventType": "METHOD_CALL",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "OpenApiConfig.java:12-20",
+            "warning": null
+          },
+          "invocation": {
+            "signature": "OpenApiConfig.customOpenAPI()",
+            "returnType": "OpenAPI",
+            "throws": []
+          },
+          "internalCalls": [
+            {
+              "method": "Registro de TraceFilter (@Order(HIGHEST_PRECEDENCE)) y Tomcat embebido en :8081",
+              "note": "Spring registra el filtro de trazabilidad (TraceFilter.java:14-16) y expone Swagger UI junto a los endpoints REST.",
+              "evidenceLevel": "INFERRED"
+            }
+          ],
+          "packet": {
+            "label": "Bean OpenAPI y servicio listo",
+            "language": "java",
+            "code": "@Bean\npublic OpenAPI customOpenAPI() {\n    return new OpenAPI().info(new Info()\n        .title(\"Servicio de Inventario API\")\n        .version(\"1.0\"));\n}"
+          },
+          "diff": [
+            {
+              "property": "applicationContext",
+              "before": "INITIALIZING",
+              "after": "READY_ON_PORT_8081",
+              "changeType": "MODIFIED"
+            }
+          ],
+          "explanation": "Spring crea el bean OpenAPI para documentar los endpoints en Swagger UI y activa TraceFilter.\nFinalmente levanta Tomcat embebido en el puerto 8081 listo para recibir peticiones HTTP.",
+          "nextStepId": null,
+          "branches": []
+        }
+      ]
+    },
+    {
+      "id": "scenario-crear-reserva",
+      "title": "Crear reserva de stock (POST /api/inventario/reservas) con ramas 201, 404 y 409",
+      "description": "Flujo completo desde la llamada HTTP de InventarioClient (servicio-pedidos) pasando por TraceFilter, InventarioControlador, InventarioServicio (@Transactional), repositorios JPA, ReservaMapper y las ramas reales de error manejadas por GlobalExceptionHandler.",
+      "traceId": "trace-reserva-002",
+      "entryStepId": "step-res-1",
+      "steps": [
+        {
+          "id": "step-res-1",
+          "spanId": "span-res-001",
+          "parentSpanId": null,
+          "timestamp": null,
+          "componentId": "comp-inventario-client",
+          "eventType": "HTTP_REQUEST",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "InventarioClient.java:33-47",
+            "warning": null
+          },
+          "invocation": {
+            "signature": "InventarioClient.reservarItem(Long pedidoId, Long productoId, Integer cantidad)",
+            "returnType": "boolean",
+            "throws": []
+          },
+          "internalCalls": [
+            {
+              "method": "restClient.post().uri(\"/api/inventario/reservas\").body(request)",
+              "note": "Envía JSON con pedidoId, productoId y cantidad, y propaga X-Trace-Id vía requestInterceptor (InventarioClient.java:20-26).",
+              "evidenceLevel": "STATIC_CODE"
+            }
+          ],
+          "packet": {
+            "label": "HTTP POST JSON",
+            "language": "json",
+            "code": "POST http://localhost:8081/api/inventario/reservas\nContent-Type: application/json\nX-Trace-Id: a1b2c3d4\n\n{\n  \"pedidoId\": 10,\n  \"productoId\": 1,\n  \"cantidad\": 3\n}"
+          },
+          "diff": [
+            {
+              "property": "payloadFormat",
+              "before": "Map<String, Object> en servicio-pedidos",
+              "after": "HTTP JSON body + header X-Trace-Id",
+              "changeType": "TYPE_CHANGED"
+            }
+          ],
+          "explanation": "servicio-pedidos se comunica con servicio-inventario por HTTP enviando solo datos JSON (nunca entidades JPA).\nEl interceptor de RestClient copia el X-Trace-Id actual para correlacionar logs entre ambos microservicios.",
+          "nextStepId": "step-res-2",
+          "branches": []
+        },
+        {
+          "id": "step-res-2",
+          "spanId": "span-res-002",
+          "parentSpanId": "span-res-001",
+          "timestamp": null,
+          "componentId": "comp-trace-filter",
+          "eventType": "METHOD_CALL",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "TraceFilter.java:22-40",
+            "warning": null
+          },
+          "invocation": {
+            "signature": "TraceFilter.doFilter(ServletRequest request, ServletResponse response, FilterChain chain)",
+            "returnType": "void",
+            "throws": [
+              "IOException",
+              "ServletException"
+            ]
+          },
+          "internalCalls": [
+            {
+              "method": "MDC.put(\"traceId\", traceId)",
+              "note": "Lee X-Trace-Id (o genera 8 caracteres de UUID si falta), lo carga en MDC y lo agrega a la respuesta; finalmente lo remueve en finally.",
+              "evidenceLevel": "STATIC_CODE"
+            },
+            {
+              "method": "chain.doFilter(request, response)",
+              "note": "Continúa la cadena de filtros hacia DispatcherServlet y el controlador.",
+              "evidenceLevel": "STATIC_CODE"
+            }
+          ],
+          "packet": {
+            "label": "Contexto MDC con traceId",
+            "language": "java",
+            "code": "String traceId = httpRequest.getHeader(\"X-Trace-Id\");\nMDC.put(\"traceId\", traceId);\nhttpResponse.setHeader(\"X-Trace-Id\", traceId);\ntry { chain.doFilter(request, response); } finally { MDC.remove(\"traceId\"); }"
+          },
+          "diff": [
+            {
+              "property": "MDC.traceId",
+              "before": "null",
+              "after": "traceId (header o UUID-8)",
+              "changeType": "ADDED"
+            }
+          ],
+          "explanation": "TraceFilter se ejecuta con prioridad máxima antes del controlador para registrar el X-Trace-Id en MDC.\nEl bloque finally limpia el MDC al terminar la petición para no contaminar otros hilos del pool.",
+          "nextStepId": "step-res-3",
+          "branches": []
+        },
+        {
+          "id": "step-res-3",
+          "spanId": "span-res-003",
+          "parentSpanId": "span-res-002",
+          "timestamp": null,
+          "componentId": "comp-inventario-controlador",
+          "eventType": "MAPPING",
+          "evidence": {
+            "level": "INFERRED",
+            "sourceRef": "InventarioControlador.java:63",
+            "warning": "La deserialización automática del JSON al DTO mediante Jackson es comportamiento implícito de Spring Web activado por @RequestBody."
+          },
+          "invocation": {
+            "signature": "Jackson ObjectMapper deserializa @RequestBody a ReservaRequestDTO",
+            "returnType": "ReservaRequestDTO",
+            "throws": []
+          },
+          "internalCalls": [
+            {
+              "method": "new ReservaRequestDTO() + setters generados por @Data",
+              "note": "ReservaRequestDTO.java:7-14 provee constructor sin argumentos y setters vía Lombok.",
+              "evidenceLevel": "INFERRED"
+            }
+          ],
+          "packet": {
+            "label": "ReservaRequestDTO en RAM",
+            "language": "java",
+            "code": "ReservaRequestDTO request = new ReservaRequestDTO(\n    1L,  // productoId\n    10L, // pedidoId\n    3    // cantidad\n);"
+          },
+          "diff": [
+            {
+              "property": "payload",
+              "before": "JSON String",
+              "after": "ReservaRequestDTO (objeto Java en RAM)",
+              "changeType": "TYPE_CHANGED"
+            }
+          ],
+          "explanation": "Spring Web delega en Jackson la conversión del cuerpo JSON hacia el DTO de entrada ReservaRequestDTO.\nEste DTO limita los datos aceptados desde afuera (no admite id de reserva ni estado).",
+          "nextStepId": "step-res-4",
+          "branches": []
+        },
+        {
+          "id": "step-res-4",
+          "spanId": "span-res-004",
+          "parentSpanId": "span-res-003",
+          "timestamp": null,
+          "componentId": "comp-inventario-controlador",
+          "eventType": "METHOD_CALL",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "InventarioControlador.java:60-68",
+            "warning": null
+          },
+          "invocation": {
+            "signature": "InventarioControlador.crearReserva(ReservaRequestDTO request)",
+            "returnType": "ResponseEntity<ReservaResponseDTO>",
+            "throws": []
+          },
+          "internalCalls": [
+            {
+              "method": "servicio.crearReserva(request)",
+              "note": "El controlador no contiene lógica de negocio y delega directamente al servicio (InventarioControlador.java:65).",
+              "evidenceLevel": "STATIC_CODE"
+            },
+            {
+              "method": "Proxy @Transactional abre transacción JDBC",
+              "note": "Comportamiento implícito de Spring AOP por @Transactional en InventarioServicio.java:43.",
+              "evidenceLevel": "INFERRED"
+            }
+          ],
+          "packet": {
+            "label": "Delegación al Servicio",
+            "language": "java",
+            "code": "@PostMapping(\"/reservas\")\npublic ResponseEntity<ReservaResponseDTO> crearReserva(@RequestBody ReservaRequestDTO request) {\n    ReservaResponseDTO respuesta = servicio.crearReserva(request);\n    return ResponseEntity.status(HttpStatus.CREATED).body(respuesta);\n}"
+          },
+          "diff": [
+            {
+              "property": "transactionStatus",
+              "before": "NONE",
+              "after": "ACTIVE (@Transactional)",
+              "changeType": "MODIFIED"
+            }
+          ],
+          "explanation": "El controlador recibe el DTO ya poblado y delega inmediatamente la operación en InventarioServicio.crearReserva.\nAl entrar al método anotado con @Transactional, Spring abre una transacción atómica sobre la base de datos.",
+          "nextStepId": "step-res-5",
+          "branches": []
+        },
+        {
+          "id": "step-res-5",
+          "spanId": "span-res-005",
+          "parentSpanId": "span-res-004",
+          "timestamp": null,
+          "componentId": "comp-producto-repositorio",
+          "eventType": "DB_QUERY",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "InventarioServicio.java:45-46",
+            "warning": null
+          },
+          "invocation": {
+            "signature": "ProductoRepositorio.findById(Long id)",
+            "returnType": "Optional<Producto>",
+            "throws": []
+          },
+          "internalCalls": [
+            {
+              "method": "request.getProductoId()",
+              "note": "Obtiene el identificador del producto desde el DTO (Lombok @Data).",
+              "evidenceLevel": "STATIC_CODE"
+            },
+            {
+              "method": "Hibernate SELECT sobre tabla productos",
+              "note": "El proxy de Spring Data JPA traduce findById(id) a una consulta SQL sobre inventariodb.",
+              "evidenceLevel": "INFERRED"
+            }
+          ],
+          "packet": {
+            "label": "Búsqueda de Producto en BD",
+            "language": "java",
+            "code": "Producto producto = productoRepositorio.findById(request.getProductoId())\n        .orElseThrow(() -> new RecursoNoEncontradoException(\"Producto no encontrado con ID: \" + request.getProductoId()));"
+          },
+          "diff": [
+            {
+              "property": "producto",
+              "before": "Long productoId",
+              "after": "Optional<Producto> (entidad JPA o vacío)",
+              "changeType": "TYPE_CHANGED"
+            }
+          ],
+          "explanation": "La primera operación del servicio es buscar la entidad Producto en PostgreSQL usando request.getProductoId().\nEsto permite verificar existencia, leer el stock real y contar con la entidad para la relación @ManyToOne.",
+          "nextStepId": null,
+          "branches": [
+            {
+              "label": "Producto encontrado (Optional presente)",
+              "condition": "productoRepositorio.findById(id).isPresent()",
+              "outcomeType": "SUCCESS",
+              "targetStepId": "step-res-6"
+            },
+            {
+              "label": "Producto inexistente (Optional vacío)",
+              "condition": "productoRepositorio.findById(id).isEmpty()",
+              "outcomeType": "ERROR",
+              "targetStepId": "step-res-err-404"
+            }
+          ]
+        },
+        {
+          "id": "step-res-err-404",
+          "spanId": "span-res-006",
+          "parentSpanId": "span-res-004",
+          "timestamp": null,
+          "componentId": "comp-inventario-servicio",
+          "eventType": "EXCEPTION",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "InventarioServicio.java:46",
+            "warning": null
+          },
+          "invocation": {
+            "signature": "new RecursoNoEncontradoException(String mensaje)",
+            "returnType": "RecursoNoEncontradoException",
+            "throws": [
+              "RecursoNoEncontradoException"
+            ]
+          },
+          "internalCalls": [
+            {
+              "method": "Rollback automático de @Transactional",
+              "note": "RecursoNoEncontradoException extiende RuntimeException (RecursoNoEncontradoException.java:3), disparando rollback en Spring TX.",
+              "evidenceLevel": "INFERRED"
+            }
+          ],
+          "packet": {
+            "label": "Excepción 404",
+            "language": "java",
+            "code": "throw new RecursoNoEncontradoException(\"Producto no encontrado con ID: \" + request.getProductoId());"
+          },
+          "diff": [
+            {
+              "property": "executionFlow",
+              "before": "NORMAL",
+              "after": "ABORTED (RecursoNoEncontradoException)",
+              "changeType": "MODIFIED"
+            }
+          ],
+          "explanation": "Si el productoId no existe en la tabla productos, orElseThrow lanza RecursoNoEncontradoException.\nAl ser una RuntimeException, frena el flujo y revierte la transacción sin modificar la base.",
+          "nextStepId": "step-res-resp-404",
+          "branches": []
+        },
+        {
+          "id": "step-res-resp-404",
+          "spanId": "span-res-007",
+          "parentSpanId": "span-res-006",
+          "timestamp": null,
+          "componentId": "comp-global-exception-handler",
+          "eventType": "HTTP_RESPONSE",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "GlobalExceptionHandler.java:26-36",
+            "warning": null
+          },
+          "invocation": {
+            "signature": "GlobalExceptionHandler.manejarRecursoNoEncontrado(RecursoNoEncontradoException ex, HttpServletRequest request)",
+            "returnType": "ResponseEntity<ErrorDetalleDTO>",
+            "throws": []
+          },
+          "internalCalls": [
+            {
+              "method": "new ErrorDetalleDTO(LocalDateTime.now(), 404, \"Not Found\", ex.getMessage(), request.getRequestURI())",
+              "note": "Construye el cuerpo JSON estandarizado de error (ErrorDetalleDTO.java:12-17).",
+              "evidenceLevel": "STATIC_CODE"
+            }
+          ],
+          "packet": {
+            "label": "HTTP 404 Not Found",
+            "language": "json",
+            "code": "HTTP/1.1 404 Not Found\n{\n  \"timestamp\": \"2026-11-28T17:50:00\",\n  \"status\": 404,\n  \"error\": \"Not Found\",\n  \"mensaje\": \"Producto no encontrado con ID: 999\",\n  \"path\": \"/api/inventario/reservas\"\n}"
+          },
+          "diff": [
+            {
+              "property": "httpResponse",
+              "before": "RecursoNoEncontradoException",
+              "after": "ResponseEntity<ErrorDetalleDTO> (HTTP 404)",
+              "changeType": "TYPE_CHANGED"
+            }
+          ],
+          "explanation": "GlobalExceptionHandler (@RestControllerAdvice) intercepta la excepción y evita devolver un 500 genérico.\nResponde con HTTP 404 Not Found y un ErrorDetalleDTO consistente con el contrato de la API.",
+          "nextStepId": null,
+          "branches": []
+        },
+        {
+          "id": "step-res-6",
+          "spanId": "span-res-008",
+          "parentSpanId": "span-res-004",
+          "timestamp": null,
+          "componentId": "comp-inventario-servicio",
+          "eventType": "VALIDATION",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "InventarioServicio.java:48-53",
+            "warning": null
+          },
+          "invocation": {
+            "signature": "if (producto.getCantidadDisponible() < request.getCantidad())",
+            "returnType": "boolean",
+            "throws": [
+              "StockInsuficienteException"
+            ]
+          },
+          "internalCalls": [
+            {
+              "method": "producto.getCantidadDisponible()",
+              "note": "Lee el stock actual de la entidad recuperada de PostgreSQL.",
+              "evidenceLevel": "STATIC_CODE"
+            },
+            {
+              "method": "request.getCantidad()",
+              "note": "Lee la cantidad solicitada en el DTO de entrada.",
+              "evidenceLevel": "STATIC_CODE"
+            }
+          ],
+          "packet": {
+            "label": "Regla de negocio de stock",
+            "language": "java",
+            "code": "if (producto.getCantidadDisponible() < request.getCantidad()) {\n    throw new StockInsuficienteException(\n        String.format(\"Stock insuficiente para el producto '%s'. Disponible: %d, Solicitado: %d\",\n            producto.getNombre(), producto.getCantidadDisponible(), request.getCantidad()));\n}"
+          },
+          "diff": [
+            {
+              "property": "stockValidation",
+              "before": "UNCHECKED",
+              "after": "EVALUATED",
+              "changeType": "MODIFIED"
+            }
+          ],
+          "explanation": "El servicio valida la regla de negocio central: verifica que el stock disponible cubra la cantidad pedida.\nSi no alcanza, interrumpe el proceso antes de tocar la base de datos.",
+          "nextStepId": null,
+          "branches": [
+            {
+              "label": "Stock suficiente",
+              "condition": "producto.getCantidadDisponible() >= request.getCantidad()",
+              "outcomeType": "SUCCESS",
+              "targetStepId": "step-res-7"
+            },
+            {
+              "label": "Stock insuficiente",
+              "condition": "producto.getCantidadDisponible() < request.getCantidad()",
+              "outcomeType": "ERROR",
+              "targetStepId": "step-res-err-409"
+            }
+          ]
+        },
+        {
+          "id": "step-res-err-409",
+          "spanId": "span-res-009",
+          "parentSpanId": "span-res-008",
+          "timestamp": null,
+          "componentId": "comp-inventario-servicio",
+          "eventType": "EXCEPTION",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "InventarioServicio.java:49-52",
+            "warning": null
+          },
+          "invocation": {
+            "signature": "new StockInsuficienteException(String mensaje)",
+            "returnType": "StockInsuficienteException",
+            "throws": [
+              "StockInsuficienteException"
+            ]
+          },
+          "internalCalls": [
+            {
+              "method": "Rollback automático de @Transactional",
+              "note": "StockInsuficienteException extiende RuntimeException (StockInsuficienteException.java:3), por lo que Spring revierte la transacción.",
+              "evidenceLevel": "INFERRED"
+            }
+          ],
+          "packet": {
+            "label": "Excepción de negocio 409",
+            "language": "java",
+            "code": "throw new StockInsuficienteException(\"Stock insuficiente para el producto 'Notebook Lenovo ThinkPad E14'. Disponible: 15, Solicitado: 50\");"
+          },
+          "diff": [
+            {
+              "property": "producto.cantidadDisponible",
+              "before": "15",
+              "after": "15 (sin cambios)",
+              "changeType": "UNCHANGED"
+            }
+          ],
+          "explanation": "Al detectarse stock insuficiente se lanza StockInsuficienteException con el detalle de disponible vs. solicitado.\nNo se descuenta stock ni se inserta ninguna reserva, dejando la base consistente.",
+          "nextStepId": "step-res-resp-409",
+          "branches": []
+        },
+        {
+          "id": "step-res-resp-409",
+          "spanId": "span-res-010",
+          "parentSpanId": "span-res-009",
+          "timestamp": null,
+          "componentId": "comp-global-exception-handler",
+          "eventType": "HTTP_RESPONSE",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "GlobalExceptionHandler.java:14-24",
+            "warning": null
+          },
+          "invocation": {
+            "signature": "GlobalExceptionHandler.manejarStockInsuficiente(StockInsuficienteException ex, HttpServletRequest request)",
+            "returnType": "ResponseEntity<ErrorDetalleDTO>",
+            "throws": []
+          },
+          "internalCalls": [
+            {
+              "method": "new ErrorDetalleDTO(LocalDateTime.now(), 409, \"Conflict\", ex.getMessage(), request.getRequestURI())",
+              "note": "Construye la respuesta de conflicto de estado de negocio.",
+              "evidenceLevel": "STATIC_CODE"
+            }
+          ],
+          "packet": {
+            "label": "HTTP 409 Conflict",
+            "language": "json",
+            "code": "HTTP/1.1 409 Conflict\n{\n  \"timestamp\": \"2026-11-28T17:50:00\",\n  \"status\": 409,\n  \"error\": \"Conflict\",\n  \"mensaje\": \"Stock insuficiente para el producto 'Notebook Lenovo ThinkPad E14'. Disponible: 15, Solicitado: 50\",\n  \"path\": \"/api/inventario/reservas\"\n}"
+          },
+          "diff": [
+            {
+              "property": "httpResponse",
+              "before": "StockInsuficienteException",
+              "after": "ResponseEntity<ErrorDetalleDTO> (HTTP 409)",
+              "changeType": "TYPE_CHANGED"
+            }
+          ],
+          "explanation": "GlobalExceptionHandler traduce StockInsuficienteException a HTTP 409 Conflict (y no 400).\nEsto indica que la petición es sintácticamente válida pero entra en conflicto con el stock actual.",
+          "nextStepId": null,
+          "branches": []
+        },
+        {
+          "id": "step-res-7",
+          "spanId": "span-res-011",
+          "parentSpanId": "span-res-004",
+          "timestamp": null,
+          "componentId": "comp-producto-repositorio",
+          "eventType": "DB_QUERY",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "InventarioServicio.java:55-56",
+            "warning": null
+          },
+          "invocation": {
+            "signature": "ProductoRepositorio.save(Producto producto)",
+            "returnType": "Producto",
+            "throws": []
+          },
+          "internalCalls": [
+            {
+              "method": "producto.setCantidadDisponible(producto.getCantidadDisponible() - request.getCantidad())",
+              "note": "Descuenta en memoria el stock disponible de la entidad Producto.",
+              "evidenceLevel": "STATIC_CODE"
+            },
+            {
+              "method": "Hibernate UPDATE productos SET cantidad_disponible = ? WHERE id = ?",
+              "note": "Persistencia SQL generada implícitamente por Hibernate dentro de la transacción.",
+              "evidenceLevel": "INFERRED"
+            }
+          ],
+          "packet": {
+            "label": "Descuento y persistencia de Producto",
+            "language": "java",
+            "code": "producto.setCantidadDisponible(producto.getCantidadDisponible() - request.getCantidad());\nproductoRepositorio.save(producto);"
+          },
+          "diff": [
+            {
+              "property": "producto.cantidadDisponible",
+              "before": "15",
+              "after": "12",
+              "changeType": "MODIFIED"
+            }
+          ],
+          "explanation": "El servicio descuenta la cantidad solicitada en la entidad Producto y la guarda mediante ProductoRepositorio.\nEsta modificación comparte la misma transacción que la creación de la reserva para garantizar atomicidad.",
+          "nextStepId": "step-res-8",
+          "branches": []
+        },
+        {
+          "id": "step-res-8",
+          "spanId": "span-res-012",
+          "parentSpanId": "span-res-004",
+          "timestamp": null,
+          "componentId": "comp-reserva-repositorio",
+          "eventType": "DB_QUERY",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "InventarioServicio.java:58-59",
+            "warning": null
+          },
+          "invocation": {
+            "signature": "ReservaRepositorio.save(Reserva reserva)",
+            "returnType": "Reserva",
+            "throws": []
+          },
+          "internalCalls": [
+            {
+              "method": "new Reserva(producto, request.getPedidoId(), request.getCantidad(), EstadoReserva.ACTIVA)",
+              "note": "Construye la entidad Reserva en RAM con estado inicial fijo ACTIVA (Reserva.java:43-48).",
+              "evidenceLevel": "STATIC_CODE"
+            },
+            {
+              "method": "Hibernate INSERT INTO reservas (...) + generación de @Id IDENTITY",
+              "note": "PostgreSQL asigna el id autoincremental BIGSERIAL definido en V1__create_inventario_tables.sql:8.",
+              "evidenceLevel": "INFERRED"
+            }
+          ],
+          "packet": {
+            "label": "Creación y guardado de Reserva",
+            "language": "java",
+            "code": "Reserva reserva = new Reserva(producto, request.getPedidoId(), request.getCantidad(), EstadoReserva.ACTIVA);\nReserva guardada = reservaRepositorio.save(reserva);"
+          },
+          "diff": [
+            {
+              "property": "reserva.id",
+              "before": "null",
+              "after": "Long (generado por BIGSERIAL)",
+              "changeType": "ADDED"
+            },
+            {
+              "property": "reserva.estado",
+              "before": "unset",
+              "after": "EstadoReserva.ACTIVA",
+              "changeType": "ADDED"
+            }
+          ],
+          "explanation": "El servicio instancia la entidad Reserva con estado ACTIVA y la persiste usando ReservaRepositorio.save.\nPostgreSQL genera el ID autoincremental y devuelve la entidad guardada con su clave primaria poblada.",
+          "nextStepId": "step-res-9",
+          "branches": []
+        },
+        {
+          "id": "step-res-9",
+          "spanId": "span-res-013",
+          "parentSpanId": "span-res-004",
+          "timestamp": null,
+          "componentId": "comp-reserva-mapper",
+          "eventType": "MAPPING",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "ReservaMapper.java:8-18",
+            "warning": null
+          },
+          "invocation": {
+            "signature": "ReservaMapper.toDTO(Reserva reserva)",
+            "returnType": "ReservaResponseDTO",
+            "throws": []
+          },
+          "internalCalls": [
+            {
+              "method": "reserva.getProducto().getId() y reserva.getProducto().getNombre()",
+              "note": "Aplana datos del Producto asociado verificando reserva.getProducto() != null (ReservaMapper.java:12-13).",
+              "evidenceLevel": "STATIC_CODE"
+            }
+          ],
+          "packet": {
+            "label": "Mapeo Entidad -> ReservaResponseDTO",
+            "language": "java",
+            "code": "return new ReservaResponseDTO(\n    reserva.getId(),\n    reserva.getProducto() != null ? reserva.getProducto().getId() : null,\n    reserva.getProducto() != null ? reserva.getProducto().getNombre() : null,\n    reserva.getPedidoId(),\n    reserva.getCantidad(),\n    reserva.getEstado()\n);"
+          },
+          "diff": [
+            {
+              "property": "responseObject",
+              "before": "Reserva (@Entity con Producto LAZY)",
+              "after": "ReservaResponseDTO (campos planos en RAM)",
+              "changeType": "TYPE_CHANGED"
+            }
+          ],
+          "explanation": "ReservaMapper traduce la entidad guardada a un ReservaResponseDTO plano en memoria RAM sin tocar la BD.\nEsto desacopla la API de la tabla y evita problemas de serialización con la relación @ManyToOne LAZY.",
+          "nextStepId": "step-res-10",
+          "branches": []
+        },
+        {
+          "id": "step-res-10",
+          "spanId": "span-res-014",
+          "parentSpanId": "span-res-003",
+          "timestamp": null,
+          "componentId": "comp-inventario-controlador",
+          "eventType": "HTTP_RESPONSE",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "InventarioControlador.java:67",
+            "warning": null
+          },
+          "invocation": {
+            "signature": "ResponseEntity.status(HttpStatus.CREATED).body(respuesta)",
+            "returnType": "ResponseEntity<ReservaResponseDTO>",
+            "throws": []
+          },
+          "internalCalls": [
+            {
+              "method": "Commit de @Transactional y serialización JSON vía Jackson",
+              "note": "Al salir sin excepciones de crearReserva se confirma la transacción y Jackson serializa ReservaResponseDTO a JSON.",
+              "evidenceLevel": "INFERRED"
+            }
+          ],
+          "packet": {
+            "label": "HTTP 201 Created JSON",
+            "language": "json",
+            "code": "HTTP/1.1 201 Created\nX-Trace-Id: a1b2c3d4\nContent-Type: application/json\n\n{\n  \"id\": 1,\n  \"productoId\": 1,\n  \"nombreProducto\": \"Notebook Lenovo ThinkPad E14\",\n  \"pedidoId\": 10,\n  \"cantidad\": 3,\n  \"estado\": \"ACTIVA\"\n}"
+          },
+          "diff": [
+            {
+              "property": "responsePayload",
+              "before": "ReservaResponseDTO (RAM)",
+              "after": "HTTP 201 Created + JSON String",
+              "changeType": "TYPE_CHANGED"
+            }
+          ],
+          "explanation": "El controlador envuelve el DTO en ResponseEntity con estado HTTP 201 Created y Jackson lo serializa a JSON.\nAl finalizar la petición, TraceFilter limpia el MDC y en disco quedan persistidos el stock actualizado y la reserva.",
+          "nextStepId": null,
+          "branches": []
+        }
+      ]
+    },
+    {
+      "id": "scenario-unit-test-mockito",
+      "title": "Test unitario con Mockito: InventarioServicioTest (@Mock y @InjectMocks)",
+      "description": "Ejecución aislada de InventarioServicio sin levantar Spring ni base de datos, interceptando ProductoRepositorio y ReservaRepositorio mediante dobles de prueba Mockito en los casos de stock suficiente y stock insuficiente.",
+      "traceId": "trace-test-mockito-003",
+      "entryStepId": "step-mock-1",
+      "steps": [
+        {
+          "id": "step-mock-1",
+          "spanId": "span-mock-001",
+          "parentSpanId": null,
+          "timestamp": null,
+          "componentId": "comp-servicio-test",
+          "eventType": "METHOD_CALL",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "InventarioServicioTest.java:33-51",
+            "warning": null
+          },
+          "invocation": {
+            "signature": "InventarioServicioTest.setUp()",
+            "returnType": "void",
+            "throws": []
+          },
+          "internalCalls": [
+            {
+              "method": "@ExtendWith(MockitoExtension.class) inicializa @Mock e inyecta en @InjectMocks",
+              "note": "Mockito crea los proxies de ProductoRepositorio y ReservaRepositorio y los pasa al constructor de InventarioServicio.",
+              "evidenceLevel": "INFERRED"
+            },
+            {
+              "method": "new Producto(\"Notebook Lenovo\", 10); productoPrueba.setId(1L)",
+              "note": "Fixture común ejecutado en @BeforeEach antes de cada @Test (InventarioServicioTest.java:47-51).",
+              "evidenceLevel": "STATIC_CODE"
+            }
+          ],
+          "packet": {
+            "label": "Setup JUnit 5 + Mockito",
+            "language": "java",
+            "code": "@ExtendWith(MockitoExtension.class)\nclass InventarioServicioTest {\n    @Mock private ProductoRepositorio productoRepositorio;\n    @Mock private ReservaRepositorio reservaRepositorio;\n    @InjectMocks private InventarioServicio inventarioServicio;\n    @BeforeEach void setUp() {\n        productoPrueba = new Producto(\"Notebook Lenovo\", 10);\n        productoPrueba.setId(1L);\n    }\n}"
+          },
+          "diff": [
+            {
+              "property": "productoPrueba",
+              "before": "null",
+              "after": "Producto(id=1, \"Notebook Lenovo\", stock=10)",
+              "changeType": "ADDED"
+            }
+          ],
+          "explanation": "MockitoExtension inicializa los dos repositorios @Mock y los inyecta en la instancia real de InventarioServicio sin arrancar Spring.\n@BeforeEach prepara un producto de prueba en RAM con stock inicial 10.",
+          "nextStepId": "step-mock-2",
+          "branches": []
+        },
+        {
+          "id": "step-mock-2",
+          "spanId": "span-mock-002",
+          "parentSpanId": "span-mock-001",
+          "timestamp": null,
+          "componentId": "comp-mock-producto-repo",
+          "eventType": "MOCK_INTERCEPT",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "InventarioServicioTest.java:58-63",
+            "warning": null
+          },
+          "invocation": {
+            "signature": "when(productoRepositorio.findById(1L)).thenReturn(Optional.of(productoPrueba))",
+            "returnType": "OngoingStubbing<Optional<Producto>>",
+            "throws": []
+          },
+          "internalCalls": [
+            {
+              "method": "when(reservaRepositorio.save(any(Reserva.class))).thenAnswer(...)",
+              "note": "En el test de éxito (líneas 59-63), el mock de reserva simula asignar id=1L a la reserva recibida.",
+              "evidenceLevel": "STATIC_CODE"
+            }
+          ],
+          "packet": {
+            "label": "Stubbing (etapa GIVEN)",
+            "language": "java",
+            "code": "when(productoRepositorio.findById(1L)).thenReturn(Optional.of(productoPrueba));\nwhen(reservaRepositorio.save(any(Reserva.class))).thenAnswer(inv -> {\n    Reserva r = inv.getArgument(0);\n    r.setId(1L);\n    return r;\n});"
+          },
+          "diff": [
+            {
+              "property": "mockStubbing",
+              "before": "DEFAULT_EMPTY",
+              "after": "CONFIGURED (findById(1L) -> stock 10)",
+              "changeType": "MODIFIED"
+            }
+          ],
+          "explanation": "En la etapa GIVEN se configura el stubbing de los mocks para simular respuestas de base de datos en memoria.\nSegún la cantidad del request elegido se prueban la rama de éxito (3 <= 10) y la de error (15 > 10).",
+          "nextStepId": null,
+          "branches": [
+            {
+              "label": "Test éxito: cantidad 3 <= stock 10",
+              "condition": "crearReserva_conStockSuficiente_descuentaStockYGuardaReserva()",
+              "outcomeType": "SUCCESS",
+              "targetStepId": "step-mock-ok-1"
+            },
+            {
+              "label": "Test error: cantidad 15 > stock 10",
+              "condition": "crearReserva_conStockInsuficiente_lanzaExcepcion()",
+              "outcomeType": "ERROR",
+              "targetStepId": "step-mock-err-1"
+            }
+          ]
+        },
+        {
+          "id": "step-mock-ok-1",
+          "spanId": "span-mock-003",
+          "parentSpanId": "span-mock-001",
+          "timestamp": null,
+          "componentId": "comp-inventario-servicio",
+          "eventType": "METHOD_CALL",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "InventarioServicioTest.java:56-65",
+            "warning": null
+          },
+          "invocation": {
+            "signature": "inventarioServicio.crearReserva(new ReservaRequestDTO(1L, 100L, 3))",
+            "returnType": "ReservaResponseDTO",
+            "throws": []
+          },
+          "internalCalls": [
+            {
+              "method": "productoRepositorio.findById(1L) [interceptado por @Mock]",
+              "note": "Devuelve productoPrueba (stock=10) sin acceder a PostgreSQL.",
+              "evidenceLevel": "STATIC_CODE"
+            },
+            {
+              "method": "producto.setCantidadDisponible(7) + ReservaMapper.toDTO(guardada)",
+              "note": "Ejecuta la lógica real de InventarioServicio.java:48-61.",
+              "evidenceLevel": "STATIC_CODE"
+            }
+          ],
+          "packet": {
+            "label": "Ejecución real del Servicio (WHEN)",
+            "language": "java",
+            "code": "ReservaRequestDTO request = new ReservaRequestDTO(1L, 100L, 3);\nReservaResponseDTO respuesta = inventarioServicio.crearReserva(request);"
+          },
+          "diff": [
+            {
+              "property": "productoPrueba.cantidadDisponible",
+              "before": "10",
+              "after": "7",
+              "changeType": "MODIFIED"
+            }
+          ],
+          "explanation": "En la etapa WHEN se ejecuta el código real de InventarioServicio con un pedido de 3 unidades.\nLa dependencia productoRepositorio es interceptada por Mockito, y el servicio real descuenta el stock de 10 a 7.",
+          "nextStepId": "step-mock-ok-2",
+          "branches": []
+        },
+        {
+          "id": "step-mock-ok-2",
+          "spanId": "span-mock-004",
+          "parentSpanId": "span-mock-003",
+          "timestamp": null,
+          "componentId": "comp-mock-reserva-repo",
+          "eventType": "MOCK_INTERCEPT",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "InventarioServicioTest.java:59-63",
+            "warning": null
+          },
+          "invocation": {
+            "signature": "reservaRepositorio.save(Reserva) [interceptado por Mockito]",
+            "returnType": "Reserva",
+            "throws": []
+          },
+          "internalCalls": [
+            {
+              "method": "Mockito registra invocaciones a productoRepositorio.save y reservaRepositorio.save",
+              "note": "La grabación de invocaciones para posterior verify() es comportamiento interno de Mockito.",
+              "evidenceLevel": "INFERRED"
+            }
+          ],
+          "packet": {
+            "label": "Intercepción de save() en RAM",
+            "language": "java",
+            "code": "// thenAnswer asigna id=1L en RAM sin SQL\nReserva r = invocation.getArgument(0);\nr.setId(1L);\nreturn r;"
+          },
+          "diff": [
+            {
+              "property": "reserva.id",
+              "before": "null",
+              "after": "1L (simulado por thenAnswer)",
+              "changeType": "ADDED"
+            }
+          ],
+          "explanation": "Los mocks interceptan save() de Producto y Reserva sin ejecutar SQL real contra ninguna base.\nMockito graba cada invocación recibida para permitir verificarlas en la etapa THEN.",
+          "nextStepId": "step-mock-ok-3",
+          "branches": []
+        },
+        {
+          "id": "step-mock-ok-3",
+          "spanId": "span-mock-005",
+          "parentSpanId": "span-mock-001",
+          "timestamp": null,
+          "componentId": "comp-servicio-test",
+          "eventType": "VALIDATION",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "InventarioServicioTest.java:67-73",
+            "warning": null
+          },
+          "invocation": {
+            "signature": "assertEquals(...) + verify(productoRepositorio).save(...) + verify(reservaRepositorio).save(...)",
+            "returnType": "void",
+            "throws": []
+          },
+          "internalCalls": [
+            {
+              "method": "assertEquals(EstadoReserva.ACTIVA, respuesta.getEstado())",
+              "note": "Verifica el estado devuelto en el ReservaResponseDTO.",
+              "evidenceLevel": "STATIC_CODE"
+            },
+            {
+              "method": "assertEquals(7, productoPrueba.getCantidadDisponible())",
+              "note": "Verifica el descuento exacto de stock (10 - 3 = 7).",
+              "evidenceLevel": "STATIC_CODE"
+            },
+            {
+              "method": "verify(productoRepositorio).save(productoPrueba) y verify(reservaRepositorio).save(any(Reserva.class))",
+              "note": "Verifica las interacciones esperadas con ambos mocks.",
+              "evidenceLevel": "STATIC_CODE"
+            }
+          ],
+          "packet": {
+            "label": "Verificaciones (etapa THEN)",
+            "language": "java",
+            "code": "assertNotNull(respuesta);\nassertEquals(EstadoReserva.ACTIVA, respuesta.getEstado());\nassertEquals(3, respuesta.getCantidad());\nassertEquals(7, productoPrueba.getCantidadDisponible());\nverify(productoRepositorio).save(productoPrueba);\nverify(reservaRepositorio).save(any(Reserva.class));"
+          },
+          "diff": [
+            {
+              "property": "testResult",
+              "before": "RUNNING",
+              "after": "PASSED (estado + stock + verify)",
+              "changeType": "MODIFIED"
+            }
+          ],
+          "explanation": "En la etapa THEN, JUnit valida el DTO devuelto y el stock restante (7), mientras Mockito verifica que save() se haya invocado en ambos repositorios.",
+          "nextStepId": null,
+          "branches": []
+        },
+        {
+          "id": "step-mock-err-1",
+          "spanId": "span-mock-006",
+          "parentSpanId": "span-mock-001",
+          "timestamp": null,
+          "componentId": "comp-inventario-servicio",
+          "eventType": "EXCEPTION",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "InventarioServicioTest.java:78-83",
+            "warning": null
+          },
+          "invocation": {
+            "signature": "assertThrows(StockInsuficienteException.class, () -> inventarioServicio.crearReserva(request))",
+            "returnType": "StockInsuficienteException",
+            "throws": [
+              "StockInsuficienteException"
+            ]
+          },
+          "internalCalls": [
+            {
+              "method": "productoRepositorio.findById(1L) [interceptado por @Mock]",
+              "note": "Devuelve productoPrueba con stock 10 frente a una solicitud de 15 unidades.",
+              "evidenceLevel": "STATIC_CODE"
+            },
+            {
+              "method": "throw new StockInsuficienteException(...)",
+              "note": "Lanzada en InventarioServicio.java:49 al comprobar 10 < 15.",
+              "evidenceLevel": "STATIC_CODE"
+            }
+          ],
+          "packet": {
+            "label": "Excepción esperada en test de error",
+            "language": "java",
+            "code": "ReservaRequestDTO request = new ReservaRequestDTO(1L, 100L, 15);\nwhen(productoRepositorio.findById(1L)).thenReturn(Optional.of(productoPrueba));\nassertThrows(StockInsuficienteException.class, () -> inventarioServicio.crearReserva(request));"
+          },
+          "diff": [
+            {
+              "property": "productoPrueba.cantidadDisponible",
+              "before": "10",
+              "after": "10",
+              "changeType": "UNCHANGED"
+            }
+          ],
+          "explanation": "Cuando se solicitan 15 unidades sobre un stock mockeado de 10, InventarioServicio lanza StockInsuficienteException.\nassertThrows confirma que la excepción de negocio se dispare en el momento exacto.",
+          "nextStepId": "step-mock-err-2",
+          "branches": []
+        },
+        {
+          "id": "step-mock-err-2",
+          "spanId": "span-mock-007",
+          "parentSpanId": "span-mock-001",
+          "timestamp": null,
+          "componentId": "comp-servicio-test",
+          "eventType": "VALIDATION",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "InventarioServicioTest.java:85-87",
+            "warning": null
+          },
+          "invocation": {
+            "signature": "verify(productoRepositorio, never()).save(any()) + verify(reservaRepositorio, never()).save(any())",
+            "returnType": "void",
+            "throws": []
+          },
+          "internalCalls": [
+            {
+              "method": "assertEquals(10, productoPrueba.getCantidadDisponible())",
+              "note": "Confirma que el stock no sufrió ninguna alteración.",
+              "evidenceLevel": "STATIC_CODE"
+            },
+            {
+              "method": "verify(..., never()).save(any())",
+              "note": "Confirma ante Mockito que jamás se invocó save() en ninguno de los dos repositorios.",
+              "evidenceLevel": "STATIC_CODE"
+            }
+          ],
+          "packet": {
+            "label": "Verificación de no persistencia (THEN)",
+            "language": "java",
+            "code": "assertEquals(10, productoPrueba.getCantidadDisponible());\nverify(productoRepositorio, never()).save(any());\nverify(reservaRepositorio, never()).save(any());"
+          },
+          "diff": [
+            {
+              "property": "testResult",
+              "before": "RUNNING",
+              "after": "PASSED (never().save confirmado)",
+              "changeType": "MODIFIED"
+            }
+          ],
+          "explanation": "El test verifica que el stock quedó intacto en 10 y que nunca se invocó save() en ningún repositorio.\nDemuestra el valor de Mockito para probar tanto resultados como ausencia de efectos secundarios.",
+          "nextStepId": null,
+          "branches": []
+        }
+      ]
+    },
+    {
+      "id": "scenario-repo-test-h2",
+      "title": "Test de capa de persistencia con H2 en memoria: ReservaRepositorioTest (@DataJpaTest)",
+      "description": "Prueba real de consultas derivadas de Spring Data JPA sobre una base H2 descartable en memoria (Flyway desactivado y ddl-auto=create-drop), manteniendo intacto PostgreSQL.",
+      "traceId": "trace-test-h2-004",
+      "entryStepId": "step-h2-1",
+      "steps": [
+        {
+          "id": "step-h2-1",
+          "spanId": "span-h2-001",
+          "parentSpanId": null,
+          "timestamp": null,
+          "componentId": "comp-h2-db",
+          "eventType": "MIGRATION",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "ReservaRepositorioTest.java:15-19",
+            "warning": "La creación y destrucción automática de las tablas en H2 es inferida de Hibernate con ddl-auto=create-drop bajo @DataJpaTest."
+          },
+          "invocation": {
+            "signature": "@DataJpaTest(properties = {flyway=false, ddl-auto=create-drop, dialect=H2Dialect})",
+            "returnType": "ApplicationContext",
+            "throws": []
+          },
+          "internalCalls": [
+            {
+              "method": "Hibernate crea tablas productos y reservas en H2 en memoria",
+              "note": "Reemplaza PostgreSQL por H2 (testRuntimeOnly en build.gradle:42) sin ejecutar Flyway.",
+              "evidenceLevel": "INFERRED"
+            }
+          ],
+          "packet": {
+            "label": "Configuración @DataJpaTest con H2",
+            "language": "java",
+            "code": "@DataJpaTest(properties = {\n    \"spring.flyway.enabled=false\",\n    \"spring.jpa.hibernate.ddl-auto=create-drop\",\n    \"spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect\"\n})"
+          },
+          "diff": [
+            {
+              "property": "datasource",
+              "before": "PostgreSQL (inventariodb)",
+              "after": "H2 en memoria RAM (create-drop)",
+              "changeType": "TYPE_CHANGED"
+            }
+          ],
+          "explanation": "@DataJpaTest carga únicamente la capa JPA y sustituye PostgreSQL por una base H2 temporal en RAM.\nApaga Flyway y usa create-drop para crear tablas limpias a partir de las entidades y borrarlas al finalizar.",
+          "nextStepId": "step-h2-2",
+          "branches": []
+        },
+        {
+          "id": "step-h2-2",
+          "spanId": "span-h2-002",
+          "parentSpanId": "span-h2-001",
+          "timestamp": null,
+          "componentId": "comp-repositorio-test",
+          "eventType": "DB_QUERY",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "ReservaRepositorioTest.java:31-35",
+            "warning": null
+          },
+          "invocation": {
+            "signature": "productoRepositorio.save(...) + reservaRepositorio.save(...) x3",
+            "returnType": "Reserva",
+            "throws": []
+          },
+          "internalCalls": [
+            {
+              "method": "productoRepositorio.save(new Producto(\"Teclado\", 20))",
+              "note": "Persiste el producto base en H2 para cumplir la FK producto_id.",
+              "evidenceLevel": "STATIC_CODE"
+            },
+            {
+              "method": "reservaRepositorio.save(...) para pedido 100 (ACTIVA y LIBERADA) y pedido 200 (ACTIVA)",
+              "note": "Prepara un conjunto de datos con estados y pedidos mezclados para probar los filtros.",
+              "evidenceLevel": "STATIC_CODE"
+            }
+          ],
+          "packet": {
+            "label": "Carga de fixture en H2 (GIVEN)",
+            "language": "java",
+            "code": "Producto producto = productoRepositorio.save(new Producto(\"Teclado\", 20));\nreservaRepositorio.save(new Reserva(producto, 100L, 2, EstadoReserva.ACTIVA));\nreservaRepositorio.save(new Reserva(producto, 100L, 1, EstadoReserva.LIBERADA));\nreservaRepositorio.save(new Reserva(producto, 200L, 3, EstadoReserva.ACTIVA));"
+          },
+          "diff": [
+            {
+              "property": "h2.reservas.rowCount",
+              "before": "0",
+              "after": "3",
+              "changeType": "MODIFIED"
+            }
+          ],
+          "explanation": "En la etapa GIVEN se persisten en H2 un producto y tres reservas combinando pedidos 100/200 y estados ACTIVA/LIBERADA.\nEsto permite comprobar que los filtros SQL descarten correctamente las filas que no coinciden.",
+          "nextStepId": "step-h2-3",
+          "branches": []
+        },
+        {
+          "id": "step-h2-3",
+          "spanId": "span-h2-003",
+          "parentSpanId": "span-h2-001",
+          "timestamp": null,
+          "componentId": "comp-reserva-repositorio",
+          "eventType": "DB_QUERY",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "ReservaRepositorioTest.java:37-40",
+            "warning": null
+          },
+          "invocation": {
+            "signature": "ReservaRepositorio.findByPedidoIdAndEstado(100L, EstadoReserva.ACTIVA)",
+            "returnType": "List<Reserva>",
+            "throws": []
+          },
+          "internalCalls": [
+            {
+              "method": "reservaRepositorio.findByPedidoId(100L)",
+              "note": "Consulta todas las reservas del pedido 100 sin filtrar estado (ReservaRepositorio.java:13).",
+              "evidenceLevel": "STATIC_CODE"
+            },
+            {
+              "method": "reservaRepositorio.findByProductoIdAndEstado(producto.getId(), EstadoReserva.ACTIVA)",
+              "note": "Consulta reservas activas del producto (ReservaRepositorio.java:17).",
+              "evidenceLevel": "STATIC_CODE"
+            },
+            {
+              "method": "Spring Data JPA genera WHERE SQL por derivación de nombres de método",
+              "note": "Generación dinámica de JPQL/SQL realizada por el proxy de Spring Data JPA.",
+              "evidenceLevel": "INFERRED"
+            }
+          ],
+          "packet": {
+            "label": "Ejecución de queries derivadas (WHEN)",
+            "language": "java",
+            "code": "List<Reserva> activasPedido100 = reservaRepositorio.findByPedidoIdAndEstado(100L, EstadoReserva.ACTIVA);\nList<Reserva> todasPedido100 = reservaRepositorio.findByPedidoId(100L);\nList<Reserva> activasProducto = reservaRepositorio.findByProductoIdAndEstado(producto.getId(), EstadoReserva.ACTIVA);"
+          },
+          "diff": [
+            {
+              "property": "queryResults.sizes",
+              "before": "UNEXECUTED",
+              "after": "activasPedido100=1, todasPedido100=2, activasProducto=2",
+              "changeType": "ADDED"
+            }
+          ],
+          "explanation": "En la etapa WHEN se ejecutan los tres métodos derivados de ReservaRepositorio contra las filas reales en H2.\nSpring Data JPA traduce cada nombre de método a SQL con cláusulas WHERE sobre pedido_id, producto_id y estado.",
+          "nextStepId": "step-h2-4",
+          "branches": []
+        },
+        {
+          "id": "step-h2-4",
+          "spanId": "span-h2-004",
+          "parentSpanId": "span-h2-001",
+          "timestamp": null,
+          "componentId": "comp-repositorio-test",
+          "eventType": "VALIDATION",
+          "evidence": {
+            "level": "STATIC_CODE",
+            "sourceRef": "ReservaRepositorioTest.java:42-45",
+            "warning": null
+          },
+          "invocation": {
+            "signature": "assertEquals(1, ...) + assertEquals(2, ...) + assertEquals(2, ...)",
+            "returnType": "void",
+            "throws": []
+          },
+          "internalCalls": [
+            {
+              "method": "Hibernate DROP TABLE reservas / productos al cerrar el contexto",
+              "note": "Limpieza automática por ddl-auto=create-drop; PostgreSQL local permanece intacto.",
+              "evidenceLevel": "INFERRED"
+            }
+          ],
+          "packet": {
+            "label": "Aserciones finales (THEN)",
+            "language": "java",
+            "code": "assertEquals(1, activasPedido100.size());\nassertEquals(2, todasPedido100.size());\nassertEquals(2, activasProducto.size());"
+          },
+          "diff": [
+            {
+              "property": "h2.tables",
+              "before": "[\"productos\", \"reservas\"]",
+              "after": "[] (dropped al terminar)",
+              "changeType": "REMOVED"
+            }
+          ],
+          "explanation": "En la etapa THEN se verifica que cada consulta haya devuelto la cantidad exacta de registros esperados (1, 2 y 2).\nAl cerrar el test, create-drop elimina las tablas en memoria dejando el entorno limpio para futuras ejecuciones.",
+          "nextStepId": null,
+          "branches": []
+        }
+      ]
+    }
+  ]
+}

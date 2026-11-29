@@ -1,0 +1,247 @@
+/* Escenas limpias: stepper, barra de frase corta, tablas SQL y panel emisor */
+
+.step-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.step-pill.done { border-color: rgba(52, 211, 153, 0.45); color: var(--text-primary); }
+.step-pill.active {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: var(--accent-primary);
+  color: #e0f2fe;
+}
+
+.step-num {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--bg-app);
+  font-size: 11px;
+  font-family: var(--font-mono);
+}
+
+.h2-badge {
+  margin-left: auto;
+  border: 1px dashed rgba(251, 191, 36, 0.55);
+  background: var(--tone-warning-bg);
+  color: #fde68a;
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.scene-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  flex-wrap: wrap;
+}
+
+.caption-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 240px;
+}
+
+.caption-text {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Tablas reales de PostgreSQL */
+.tables-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.db-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  text-align: left;
+}
+
+.db-card.clickable { cursor: pointer; transition: border-color 0.15s ease; }
+.db-card.clickable:hover { border-color: var(--accent-primary); }
+
+.db-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mini-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-family: var(--font-mono);
+}
+
+.mini-table th {
+  text-align: left;
+  padding: 6px 8px;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 11px;
+}
+
+.mini-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(36, 49, 70, 0.55);
+  color: var(--text-secondary);
+}
+
+.mini-table tr:last-child td { border-bottom: none; }
+.mini-table tr.row-flash td {
+  background: rgba(52, 211, 153, 0.18);
+  color: #ecfdf5;
+  font-weight: 700;
+}
+
+.empty-cell { text-align: center; color: var(--text-muted); padding: 14px 8px; font-family: var(--font-sans); }
+.table-more, .mini-caption { font-size: 12px; color: var(--text-muted); margin: 0; }
+
+.stage-placeholder {
+  padding: 26px;
+  text-align: center;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border-strong);
+  background: rgba(17, 24, 39, 0.45);
+  color: var(--text-secondary);
+}
+
+/* Panel izquierdo de Pestaña 1 (Emisor + Formulario + JSON vivo) */
+.request-layout {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.sender-panel, .request-center {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.truth-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  padding: 11px 13px;
+  border-radius: var(--radius-md);
+  background: var(--tone-info-bg);
+  border: 1px solid rgba(96, 165, 250, 0.4);
+  font-size: 12px;
+  color: #dbeafe;
+}
+
+.form-card, .json-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.form-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.field-label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.field-input {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-code);
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.json-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.json-body {
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-code);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.json-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dto-chip {
+  border: 1px solid var(--border-subtle);
+  background: rgba(56, 189, 248, 0.1);
+  color: #7dd3fc;
+  font-size: 10.5px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+}
+
+@media (max-width: 1020px) {
+  .request-layout, .tables-grid { grid-template-columns: 1fr; }
+}
